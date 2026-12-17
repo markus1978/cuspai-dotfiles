@@ -71,7 +71,32 @@ if [[ -f "/home/coder/env.cusp" ]]; then
 fi
 
 # CuspAI Platform Configuration (added by helpers/scripts)
-if [[ -f "/etc/profile.d/cusp_profile.sh" ]]; then
- source "/etc/profile.d/cusp_profile.sh"
+if [[ -f "/home/coder/cusp_profile.sh" ]]; then
+ source "/home/coder/cusp_profile.sh"
 fi
 
+
+# CuspAI Platform Configuration (added by helpers/scripts)
+if [[ -f "/etc/profile.d/cusp_profile.sh" ]]; then
+  source "/etc/profile.d/cusp_profile.sh"
+fi
+
+. "$HOME/.cargo/env"
+
+[[ -d "/run/user/$(id -u)" ]] && export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+
+# wt: list hc (herdr-core) terminals with the worktree their Claude session last touched
+# wt <terminal>: cd into that worktree
+wt() {
+  if [ -z "$1" ]; then
+    local t
+    for t in $(herdr-core ls --json | jq -r '.terminals[].address'); do
+      herdr-core get "$t" --json | jq -r '[.address, (.title // "" | .[0:30]), (.labels.worktree // "-")] | @tsv'
+    done | column -t -s $'\t'
+    return
+  fi
+  local path
+  path="$(herdr-core get "$1" --json | jq -r '.labels.worktree_path // empty')"
+  [ -n "$path" ] || { echo "wt: $1 has no worktree label yet" >&2; return 1; }
+  cd "$path"
+}
